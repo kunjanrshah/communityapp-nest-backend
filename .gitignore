@@ -58,4 +58,6 @@ src/graphql.ts
 src/schema.gql
 
 /firebase-service-account.json
-/public/
+# Ignore public dir contents, but track HTML files so they deploy to VPS
+/public/*
+!public/**/*.html

@@ -97,8 +97,8 @@ async function bootstrap() {
 
   // This line is required for file upload
   app.use(graphqlUploadExpress({ maxFileSize: 10_000_000, maxFiles: 5 }));
-  // Serve files from /public
-  app.useStaticAssets(join(__dirname, '..', 'public'));
+  // Serve files from /public (process.cwd() = /usr/src/app in prod container)
+  app.useStaticAssets(join(process.cwd(), 'public'));
 
   // app.enableCors({
   //   origin: '*', // or specify IP-based origin like "http://192.168.1.50"

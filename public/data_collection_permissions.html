@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Data use and Android permission details for the Muslim Ghanchi Parivar app.">
+  <meta name="color-scheme" content="light">
+  <title>Data &amp; Permissions | Muslim Ghanchi Parivar</title>
+  <style>
+    :root { font-family: Arial, Helvetica, sans-serif; line-height: 1.65; color: #202124; background: #f4f6f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 960px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+    article { background: #fff; border: 1px solid #d9e0e8; border-radius: 12px; padding: clamp(1.25rem, 4vw, 2.25rem); }
+    h1, h2 { line-height: 1.25; }
+    h1 { margin-top: 0; font-size: clamp(1.8rem, 5vw, 2.4rem); }
+    h2 { margin-top: 2rem; font-size: 1.35rem; }
+    li + li { margin-top: .5rem; }
+    a { color: #0756a5; }
+    a:focus-visible { outline: 3px solid #d88a00; outline-offset: 3px; }
+    .notice { padding: 1rem; border-left: 4px solid #a76500; background: #fff7e6; }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    table { width: 100%; min-width: 680px; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd3dd; padding: .75rem; text-align: left; vertical-align: top; }
+    th { background: #eef2f6; }
+    code { overflow-wrap: anywhere; }
+    footer { margin-top: 2rem; color: #4b5563; font-size: .95rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <article>
+      <p><strong>Application:</strong> Muslim Ghanchi Parivar (Android package: <code>com.ghanchi.samaj</code>)</p>
+      <h1>Data Collection &amp; Permissions Disclosure</h1>
+      <p><strong>Effective date:</strong> December 4, 2026</p>
+      <p>This page describes how app features use data and Android permissions. It should be read with our <a href="https://muslimghanchi.samajapp.in/privacy_policy.html">Privacy Policy</a>. The Google Play Data safety form must separately describe actual collection and sharing by the app and its SDKs.</p>
+
+      <h2>Data used by app features</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Feature/data</th><th scope="col">Use in the app</th><th scope="col">Permission or user choice</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Account and community profiles</td>
+              <td>Account and member profiles can include name, mobile number, email, address, area, city/state, community/family information, profile images, and optional matrimony or business details.</td>
+              <td>Information is submitted by the user or an authorized administrator. The profile audience depends on app access controls; verify those controls and the server’s retention before publication.</td>
+            </tr>
+            <tr>
+              <td>Contacts-based member matching</td>
+              <td>If you continue and grant access, the app reads saved phone numbers, normalizes eligible numbers, and sends them with your account identifiers and authentication token to the service for matching. Contact names are not needed for this lookup.</td>
+              <td><code>READ_CONTACTS</code>. An in-app explanation and affirmative Continue action appear before the Android prompt. You can decline; the contacts-matching feature will not run.</td>
+            </tr>
+            <tr>
+              <td>Caller member lookup</td>
+              <td>The feature is off by default. After reading an in-app disclosure and affirmatively enabling it, the incoming number (when Android makes it available), account identifiers, and an authentication token are sent to the service to request a member match. This feature does not intentionally access call history or record calls.</td>
+              <td><code>READ_PHONE_STATE</code> is requested only after the user chooses to enable caller lookup. The user can turn it off in Settings. The Android client does not configure the service’s retention or access controls; contact the service operator for those details.</td>
+            </tr>
+            <tr>
+              <td>Location and distance features</td>
+              <td>Location can be used for distance search, maps, and optional profile location sharing. The location service can send latitude, longitude, and sharing status to the service for an authenticated account.</td>
+              <td><code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code>, and location foreground-service permissions support implemented features. Grant location only for the feature you choose. Verify when background access starts/stops and how sharing is disabled.</td>
+            </tr>
+            <tr>
+              <td>Photos, camera, and files</td>
+              <td>Camera supports QR scanning; image access supports selecting profile/community photos. User-selected files may be uploaded, shared, or exported by related features.</td>
+              <td><code>CAMERA</code> and image-read permissions are requested when a related feature needs them. On older Android versions, legacy storage access is limited by OS version. Prefer system photo/file pickers where they meet the feature need.</td>
+            </tr>
+            <tr>
+              <td>Notifications and app services</td>
+              <td>Firebase Authentication is used for phone-based sign-in. Firebase Cloud Messaging supplies push notifications, and the app registers its messaging token with the service. Firebase Analytics collection and Facebook app-event logging are disabled in this app build; Firebase Crashlytics collection is configured as disabled.</td>
+              <td><code>POST_NOTIFICATIONS</code> is used for notifications on supported Android versions. Verify SDK/provider and production-console settings for the release and include any actual collection/sharing in the Play Data safety declaration.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Other permissions and safeguards</h2>
+      <ul>
+        <li><code>INTERNET</code> and <code>ACCESS_NETWORK_STATE</code> support app services and connectivity checks.</li>
+        <li><code>READ_CALL_LOG</code> is removed from the app manifest. SMS and call-log permissions are not requested for OTP verification; login OTP uses Google’s SMS Retriever service.</li>
+        <li>Broad cleartext networking is disabled by default for the Ghanchi app configuration. The service endpoints configured for this app use HTTPS; confirm release-build traffic before making encryption claims.</li>
+        <li>Permissions can be denied or revoked in Android settings. Denial may make only the related optional feature unavailable. Revoking permission does not delete information already sent to the service.</li>
+      </ul>
+
+      <h2>Google Play publication requirements</h2>
+      <ul>
+        <li>The public Privacy Policy must be linked from Play Console and from within the app. The Ghanchi app’s in-app policy link is configured for <code>https://muslimghanchi.samajapp.in/privacy_policy.html</code>.</li>
+        <li>If users can create accounts, Google Play requires an in-app path to request account deletion and a public web resource. In the app, open Settings and choose <strong>Request account deletion</strong>; this opens a prefilled email request and does not delete the account automatically. This page is the public request route. Contact the listed support address for information about handling, coverage, and timing.</li>
+        <li>Complete the Play Console Data safety and data-deletion forms using actual app, backend, and SDK behavior. These pages do not replace those declarations or guarantee approval.</li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>Questions about data or permissions: <a href="mailto:saraoffsetprinters@gmail.com">saraoffsetprinters@gmail.com</a> or <a href="tel:+919377133222">+91 93771 33222</a>.</p>
+      <p class="notice">This page describes the Android client’s known feature and permission behavior. Server-side retention/access controls and production SDK/provider settings are managed outside the client; ensure the Google Play Data safety form reflects the released app and services.</p>
+      <footer>
+        <nav aria-label="Related policies">
+          <a href="https://muslimghanchi.samajapp.in/privacy_policy.html">Privacy Policy</a> |
+          <a href="https://muslimghanchi.samajapp.in/terms_and_conditions.html">Terms &amp; Conditions</a> |
+          <a href="https://muslimghanchi.samajapp.in/account_deletion_request_page.html">Account deletion</a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

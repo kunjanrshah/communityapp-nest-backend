@@ -74,6 +74,10 @@ model User {
   tkn_devices        tkn_devices[]
   reminders          Reminder[]
   uploads            Uploads[]
+  adminFiles         AdminFile[]
+  createdEvents      Event[]              @relation("EventCreator")
+  eventAssignments   UserEvent[]
+  createdEventAssignments UserEvent[]     @relation("UserEventCreator")
 }
 
 model UserAddress {
@@ -291,6 +295,64 @@ model Uploads{
   updated           DateTime @updatedAt
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model AdminFile {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  name       String
+  filename   String?
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("admin_files")
+}
+
+model Event {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String?      @db.Text
+  location    String?
+  lat         Float?
+  lng         Float?
+  event_date  DateTime     @db.Date
+  created_dt  Int
+  created_by  Int?
+  status      Int          @default(1)
+  media       EventMedia[]
+  assignments UserEvent[]
+  creator     User?        @relation("EventCreator", fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@map("events")
+}
+
+model EventMedia {
+  id         Int     @id @default(autoincrement())
+  event_id   Int
+  type       String
+  url        String
+  created_dt Int?
+  created_by Int?
+
+  event Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+  @@map("event_media")
+}
+
+model UserEvent {
+  id         Int  @id @default(autoincrement())
+  event_id   Int
+  user_id    Int
+  created_dt Int?
+  created_by Int?
+
+  event     Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  user      User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  createdBy User? @relation("UserEventCreator", fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@index([user_id, event_id])
+  @@map("user_events")
 }
 
 model tkn_devices {

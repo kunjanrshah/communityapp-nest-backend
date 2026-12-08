@@ -1,13 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { createWriteStream, existsSync, mkdirSync } from 'fs';
-import { dirname, join } from 'path';
+import { unlink } from 'fs/promises';
+import { randomUUID } from 'crypto';
+import { extname, dirname, join } from 'path';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UploadModel } from './model/uploads.model';
+import { AdminFileModel } from './model/admin-file.model';
 import { FileUpload } from './types/file-upload.interface';
 
 @Injectable()
 export class UploadsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async uploadFile(file: FileUpload, user_id: number): Promise<UploadModel> {
     const { createReadStream, filename } = file;
@@ -40,6 +43,118 @@ export class UploadsService {
 
   async getFilesByUser(user_id: number) {
     return this.prisma.uploads.findMany({ where: { user_id } });
+  }
+
+  async uploadAdminFile(
+    file: FileUpload,
+    userId: number,
+    name: string,
+  ): Promise<AdminFileModel> {
+    const extension = extname(file.filename).toLowerCase();
+    const allowedExtensions = new Set(['.gif', '.jpg', '.jpeg', '.png', '.zip', '.pdf']);
+    if (!allowedExtensions.has(extension)) {
+      throw new BadRequestException('File type is not allowed');
+    }
+    if (!name?.trim()) {
+      throw new BadRequestException('filename is required');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        first_name: true,
+        subCast: { select: { name: true } },
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    const storedFilename = `${randomUUID()}${extension}`;
+    const uploadDirectory = join(process.cwd(), 'public', 'uploads', 'files');
+    if (!existsSync(uploadDirectory)) {
+      mkdirSync(uploadDirectory, { recursive: true });
+    }
+    const fullPath = join(uploadDirectory, storedFilename);
+
+    try {
+      const stream = file.createReadStream();
+      await new Promise<void>((resolve, reject) => {
+        const writeStream = createWriteStream(fullPath, { flags: 'wx' });
+        const fail = (error: Error) => {
+          writeStream.destroy();
+          reject(error);
+        };
+        stream.once('error', fail);
+        writeStream.once('error', fail);
+        writeStream.once('finish', resolve);
+        stream.pipe(writeStream);
+      });
+    } catch (error) {
+      await unlink(fullPath).catch(() => undefined);
+      throw error;
+    }
+
+    try {
+      const adminFile = await this.prisma.adminFile.create({
+        data: { user_id: userId, name, filename: storedFilename },
+      });
+      const publicUrl = process.env.PUBLIC_URL?.replace(/\/$/, '') ?? '';
+      return {
+        ...adminFile,
+        file_url: `${publicUrl}/uploads/files/${storedFilename}`,
+        first_name: user.first_name,
+        last_name: user.subCast?.name ?? null,
+      };
+    } catch (error) {
+      await unlink(fullPath).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async getFiles(id: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, role: true, local_community_id: true },
+    });
+
+    if (!user) return [];
+
+    const userIds = new Set([id]);
+    if (user.local_community_id !== null) {
+      if (user.role === 'LOCAL_ADMIN') {
+        const communityUsers = await this.prisma.user.findMany({
+          where: { local_community_id: user.local_community_id, role: 'USER' },
+          select: { id: true },
+        });
+        communityUsers.forEach(({ id: userId }) => userIds.add(userId));
+      } else if (user.role === 'USER') {
+        const localAdmins = await this.prisma.user.findMany({
+          where: { local_community_id: user.local_community_id, role: 'LOCAL_ADMIN' },
+          select: { id: true },
+        });
+        localAdmins.forEach(({ id: userId }) => userIds.add(userId));
+      }
+    }
+
+    const files = await this.prisma.adminFile.findMany({
+      where: { user_id: { in: [...userIds] } },
+      orderBy: { created_at: 'desc' },
+      include: {
+        user: {
+          select: {
+            first_name: true,
+            subCast: { select: { name: true } },
+          },
+        },
+      },
+    });
+
+    const publicUrl = process.env.PUBLIC_URL?.replace(/\/$/, '') ?? '';
+    return files.map((file) => ({
+      ...file,
+      file_url: file.filename ? `${publicUrl}/uploads/files/${file.filename}` : '',
+      first_name: file.user.first_name,
+      last_name: file.user.subCast?.name ?? null,
+    }));
   }
 
   async deleteFile(id: number, user_id: number) {

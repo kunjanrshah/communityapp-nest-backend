@@ -739,6 +739,31 @@ export interface UploadModel {
     updated: DateTime;
 }
 
+export interface AdminFileModel {
+    id: number;
+    user_id: number;
+    name: string;
+    filename?: Nullable<string>;
+    file_url: string;
+    created_at: DateTime;
+    first_name: string;
+    last_name?: Nullable<string>;
+}
+
+export interface EventModel {
+    id: number;
+    title: string;
+    description?: Nullable<string>;
+    location?: Nullable<string>;
+    profile_pic?: Nullable<string>;
+    event_date: string;
+    lat?: Nullable<number>;
+    lng?: Nullable<number>;
+    created_dt: number;
+    youtube_url: string[];
+    images: string[];
+}
+
 export interface IQuery {
     getFamilyMembers(head_id: number, loginUserId?: Nullable<number>): GetFamilyMembersResponse | Promise<GetFamilyMembersResponse>;
     getUserProfile(id: number): UserDTO | Promise<UserDTO>;
@@ -769,6 +794,8 @@ export interface IQuery {
     reminders(): Reminder[] | Promise<Reminder[]>;
     reminder(id: number): Reminder | Promise<Reminder>;
     getUserFiles(user_id: number): UploadModel[] | Promise<UploadModel[]>;
+    getFiles(id: number): AdminFileModel[] | Promise<AdminFileModel[]>;
+    getEvents(event_date?: Nullable<string>, page?: Nullable<number>): EventModel[] | Promise<EventModel[]>;
     smartSearch(input: SearchInput): SearchResult | Promise<SearchResult>;
     smartFilter(input: SearchRequestDTO): SearchResult | Promise<SearchResult>;
     nearByUsers(filter: GetNearbyUsersInput): SearchResult | Promise<SearchResult>;
@@ -791,6 +818,7 @@ export interface IMutation {
     updateReminder(input: UpdateReminderInput): Reminder | Promise<Reminder>;
     removeReminder(id: number): Reminder | Promise<Reminder>;
     uploadFile(file: Upload, user_id: number): UploadModel | Promise<UploadModel>;
+    uploadAdminFile(uploaded_file: Upload, id: number, filename: string): AdminFileModel | Promise<AdminFileModel>;
     deleteUserFile(id: number, user_id: number): UploadModel | Promise<UploadModel>;
     register(RegisterInput: RegisterInput): AuthResponse | Promise<AuthResponse>;
     login(LoginInput: LoginInput): LoginResponse | Promise<LoginResponse>;

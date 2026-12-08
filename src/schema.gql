@@ -453,6 +453,31 @@ type UploadModel {
   updated: DateTime!
 }
 
+type AdminFileModel {
+  id: Int!
+  user_id: Int!
+  name: String!
+  filename: String
+  file_url: String!
+  created_at: DateTime!
+  first_name: String!
+  last_name: String
+}
+
+type EventModel {
+  id: Int!
+  title: String!
+  description: String
+  location: String
+  profile_pic: String
+  event_date: String!
+  lat: Float
+  lng: Float
+  created_dt: Int!
+  youtube_url: [String!]!
+  images: [String!]!
+}
+
 type Query {
   getFamilyMembers(head_id: Int!, loginUserId: Int): GetFamilyMembersResponse!
   getUserProfile(id: Int!): UserDTO!
@@ -483,6 +508,8 @@ type Query {
   reminders: [Reminder!]!
   reminder(id: Int!): Reminder!
   getUserFiles(user_id: Int!): [UploadModel!]!
+  getFiles(id: Int!): [AdminFileModel!]!
+  getEvents(event_date: String, page: Int): [EventModel!]!
   smartSearch(input: SearchInput!): SearchResult!
   smartFilter(input: SearchRequestDTO!): SearchResult!
   nearByUsers(filter: GetNearbyUsersInput!): SearchResult!
@@ -654,6 +681,7 @@ type Mutation {
   updateReminder(input: UpdateReminderInput!): Reminder!
   removeReminder(id: Int!): Reminder!
   uploadFile(file: Upload!, user_id: Int!): UploadModel!
+  uploadAdminFile(uploaded_file: Upload!, id: Int!, filename: String!): AdminFileModel!
   deleteUserFile(id: Int!, user_id: Int!): UploadModel!
   register(RegisterInput: RegisterInput!): AuthResponse!
   login(LoginInput: LoginInput!): LoginResponse!

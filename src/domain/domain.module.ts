@@ -7,9 +7,10 @@ import { MastersModule } from './masters/masters.module';
 import { AppSearchModule } from './user/appsearch.module';
 import { ReminderModule } from './reminder/reminder.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { EventsModule } from './events/events.module';
 
 @Module({
-  imports: [UserModule, MastersModule, ReminderModule, UploadsModule, AppSearchModule],
+  imports: [UserModule, MastersModule, ReminderModule, UploadsModule, EventsModule, AppSearchModule],
   controllers: [],
   providers: [
     {
@@ -22,4 +23,4 @@ import { UploadsModule } from './uploads/uploads.module';
     },
   ],
 })
-export class DomainModule {}
+export class DomainModule { }

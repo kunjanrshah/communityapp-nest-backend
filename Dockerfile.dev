@@ -1,27 +1,33 @@
-# Use the official Node.js image
+# Development Dockerfile with hot reload (ts-node + nodemon)
 FROM node:20-alpine
 
-# Set the working directory
 WORKDIR /usr/src/app
 
-# Copy package.json and package-lock.json to the working directory
-COPY package*.json ./
+# Install build tools needed by native modules (e.g. bcrypt, sharp)
+RUN apk add --no-cache python3 make g++
 
-# Install all dependencies, including dev dependencies
-RUN npm install --legacy-peer-deps
+# Enable pnpm via corepack
+RUN corepack enable
 
-# Copy the entire application source code
+# Copy package files first for better layer caching
+COPY package.json pnpm-lock.yaml* ./
+
+# Install ALL dependencies (devDeps are needed for nodemon, ts-node, nest build)
+RUN pnpm install
+
+# Copy source code (including prisma schema)
 COPY . .
 
-# Install development dependencies
-RUN npm install --only=development --legacy-peer-deps
+# Generate Prisma Client types from schema.prisma before running.
+# A dummy DATABASE_URL is sufficient at build time; the real URL is injected at runtime.
+RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" \
+    npx prisma generate --schema prisma/schema.prisma
 
-# Generate Prisma client for the current schema
-RUN npx prisma generate
+# Ensure public/uploads directory exists for file uploads
+RUN mkdir -p public/uploads/files
 
-# Expose the application port and debug port
+# Expose the application port
 EXPOSE 3000
-EXPOSE 9229
 
-# Use nodemon for hot-reloading during development
-CMD ["npm", "run", "start:dev"]
+# Start the application in dev mode with hot reload
+CMD ["pnpm", "run", "start:dev"]

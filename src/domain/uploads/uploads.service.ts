@@ -3,9 +3,13 @@ import { createWriteStream, existsSync, mkdirSync } from 'fs';
 import { unlink } from 'fs/promises';
 import { randomUUID } from 'crypto';
 import { extname, dirname, join } from 'path';
+import { Transform } from 'stream';
+import { pipeline } from 'stream/promises';
+import sharp from 'sharp';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UploadModel } from './model/uploads.model';
 import { AdminFileModel } from './model/admin-file.model';
+import { ProfileImageUploadModel } from './model/profile-image-upload.model';
 import { FileUpload } from './types/file-upload.interface';
 
 @Injectable()
@@ -43,6 +47,71 @@ export class UploadsService {
 
   async getFilesByUser(user_id: number) {
     return this.prisma.uploads.findMany({ where: { user_id } });
+  }
+
+  async uploadProfileImage(
+    file: FileUpload,
+    userId: number,
+  ): Promise<ProfileImageUploadModel> {
+    const extension = extname(file.filename).toLowerCase();
+    const allowedExtensions = new Set(['.gif', '.jpg', '.jpeg', '.png']);
+    if (!allowedExtensions.has(extension)) {
+      throw new BadRequestException('Only GIF, JPG, JPEG, and PNG images are allowed');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+    if (!user) throw new NotFoundException('User not defined!');
+
+    const storedFilename = `${randomUUID()}${extension}`;
+    const originalDirectory = join(process.cwd(), 'public', 'uploads', 'users', 'original');
+    const thumbDirectory = join(process.cwd(), 'public', 'uploads', 'users', 'thumb');
+    if (!existsSync(originalDirectory)) mkdirSync(originalDirectory, { recursive: true });
+    if (!existsSync(thumbDirectory)) mkdirSync(thumbDirectory, { recursive: true });
+
+    const originalPath = join(originalDirectory, storedFilename);
+    const thumbPath = join(thumbDirectory, storedFilename);
+    let uploadedBytes = 0;
+
+    try {
+      await pipeline(
+        file.createReadStream(),
+        new Transform({
+          transform(chunk: Buffer, _encoding, callback) {
+            uploadedBytes += chunk.length;
+            if (uploadedBytes > 8 * 1024 * 1024) {
+              callback(new BadRequestException('Profile image cannot exceed 8 MB'));
+              return;
+            }
+            callback(null, chunk);
+          },
+        }),
+        createWriteStream(originalPath, { flags: 'wx' }),
+      );
+
+      await sharp(originalPath)
+        .resize(150, 150, { fit: 'inside', withoutEnlargement: true })
+        .toFile(thumbPath);
+
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { profile_pic: storedFilename },
+      });
+    } catch (error) {
+      await Promise.all([
+        unlink(originalPath).catch(() => undefined),
+        unlink(thumbPath).catch(() => undefined),
+      ]);
+      throw error;
+    }
+
+    return {
+      success: 'success',
+      message: 'File uploaded successfully!!!',
+      data: { user_id: userId, profile: storedFilename },
+    };
   }
 
   async uploadAdminFile(

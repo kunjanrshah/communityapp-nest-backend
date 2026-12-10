@@ -478,6 +478,17 @@ type EventModel {
   images: [String!]!
 }
 
+type ProfileImageUploadDataModel {
+  user_id: Int!
+  profile: String!
+}
+
+type ProfileImageUploadModel {
+  success: String!
+  message: String!
+  data: ProfileImageUploadDataModel!
+}
+
 type Query {
   getFamilyMembers(head_id: Int!, loginUserId: Int): GetFamilyMembersResponse!
   getUserProfile(id: Int!): UserDTO!
@@ -681,6 +692,7 @@ type Mutation {
   updateReminder(input: UpdateReminderInput!): Reminder!
   removeReminder(id: Int!): Reminder!
   uploadFile(file: Upload!, user_id: Int!): UploadModel!
+  uploadProfileImage(uploaded_file: Upload!, id: Int!): ProfileImageUploadModel!
   uploadAdminFile(uploaded_file: Upload!, id: Int!, filename: String!): AdminFileModel!
   deleteUserFile(id: Int!, user_id: Int!): UploadModel!
   register(RegisterInput: RegisterInput!): AuthResponse!

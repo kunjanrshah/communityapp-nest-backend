@@ -764,6 +764,17 @@ export interface EventModel {
     images: string[];
 }
 
+export interface ProfileImageUploadDataModel {
+    user_id: number;
+    profile: string;
+}
+
+export interface ProfileImageUploadModel {
+    success: string;
+    message: string;
+    data: ProfileImageUploadDataModel;
+}
+
 export interface IQuery {
     getFamilyMembers(head_id: number, loginUserId?: Nullable<number>): GetFamilyMembersResponse | Promise<GetFamilyMembersResponse>;
     getUserProfile(id: number): UserDTO | Promise<UserDTO>;
@@ -818,6 +829,7 @@ export interface IMutation {
     updateReminder(input: UpdateReminderInput): Reminder | Promise<Reminder>;
     removeReminder(id: number): Reminder | Promise<Reminder>;
     uploadFile(file: Upload, user_id: number): UploadModel | Promise<UploadModel>;
+    uploadProfileImage(uploaded_file: Upload, id: number): ProfileImageUploadModel | Promise<ProfileImageUploadModel>;
     uploadAdminFile(uploaded_file: Upload, id: number, filename: string): AdminFileModel | Promise<AdminFileModel>;
     deleteUserFile(id: number, user_id: number): UploadModel | Promise<UploadModel>;
     register(RegisterInput: RegisterInput): AuthResponse | Promise<AuthResponse>;

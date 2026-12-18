@@ -97,6 +97,8 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            cd /docker/communityapp-nest-backend
+
             # Write .env from GitHub secret using heredoc (preserves special chars, newlines, quotes)
             cat > .env << 'ENV_EOF'
             ${{ secrets.VPS_ENV_FILE }}
@@ -117,6 +119,10 @@ jobs:
 
             # Recreate the app container with the latest image (postgres/pgadmin left running)
             docker compose up -d --force-recreate --no-deps nestjs-app
+
+            # Report deployment status and recent application output
+            docker compose ps nestjs-app
+            docker compose logs --tail=100 nestjs-app
 
             # Prune unused images
             docker image prune -f

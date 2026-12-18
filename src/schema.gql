@@ -437,6 +437,12 @@ type SearchResult {
   members: [UserDTO!]!
 }
 
+type MemberActionResponse {
+  success: Boolean!
+  message: String!
+  user_id: Int
+}
+
 type Reminder {
   id: Int!
   user_id: Int!
@@ -686,6 +692,9 @@ type Mutation {
   innerLogin(input: InnerLoginInput!): String!
   innerLogout(input: InnerLogoutInput!): String!
   deleteUserById(userId: Int!): String!
+  addMember(input: UpsertUserInput!): MemberActionResponse!
+  editProfile(id: Int!, input: EditProfileInput!): MemberActionResponse!
+  deleteMember(member_id: Int!): MemberActionResponse!
   changeRole(input: ChangeRoleInput!): String!
   statusChange(data: StatusChangeInputDto!): StatusChangeResponseDto!
   createReminder(input: CreateReminderInput!): Reminder!
@@ -769,6 +778,66 @@ input UpsertUserInput {
   is_spect: Boolean! = false
   is_mangal: Boolean! = false
   is_shani: Boolean! = false
+  facebook_profile: String
+  expectation: String
+}
+
+input EditProfileInput {
+  first_name: String
+  last_name_id: Int
+  email: String
+  mobile: String
+  password: String
+  relation_id: Int
+  head_id: Int
+  sub_community_id: Int
+  local_community_id: Int
+  father_name: String
+  mother_name: String
+  status: Boolean
+  gender: Boolean
+  phone: String
+  profile_pic: String
+  region: String
+  is_expired: Boolean
+  expire_date: DateTime
+  education_id: Int
+  occupation_id: Int
+  deleted: Boolean
+  login_status: Boolean
+  profile_percent: Float
+  city_id: Int
+  states_id: Int
+  addr_type: AddrType
+  address: String
+  area: String
+  pincode: String
+  local_address: String
+  mosaad_id: Int
+  is_donor: Boolean
+  matrimony: Boolean
+  birth_date: DateTime
+  native_place_id: Int
+  blood_group: String
+  current_activity_id: Int
+  marital_status: String
+  marriage_date: DateTime
+  gotra_id: Int
+  business_category_id: Int
+  business_address: String
+  business_logo: String
+  company_name: String
+  website: String
+  work_details: String
+  hobby: String
+  birth_time: DateTime
+  birth_place_id: Int
+  about_me: String
+  weight: Float
+  height: Float
+  is_spect: Boolean
+  is_mangal: Boolean
+  is_shani: Boolean
   facebook_profile: String
   expectation: String
 }

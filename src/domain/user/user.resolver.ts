@@ -1,7 +1,9 @@
 import { Resolver, Query, Args, Mutation, Context, Int } from '@nestjs/graphql';
+import { ForbiddenException } from '@nestjs/common';
 import { UserDTO } from './dto/model/user.dto';
 import { UserService } from './user.service';
 import { UpsertUserInput } from './dto/user.upsert.dto';
+import { EditProfileInput } from './dto/edit-profile.input';
 import { ChangePasswordInput, ChangePasswordResponse } from './dto/user.change-password.dto';
 import { User, Role } from '@prisma/client';
 import { ChangeRoleInput } from './dto/change-role.dto';
@@ -20,6 +22,7 @@ import {
   GetUserActivityStatusResponse,
 } from './dto/activity-status.dto';
 import { GetFamilyMembersResponse } from './dto/model/get-family-members.response';
+import { MemberActionResponse } from './dto/model/member-action.response';
 import { InnerLoginInput } from './dto/inner-login.input';
 import { InnerLogoutInput } from './dto/inner-logout.input';
 import { SearchCommitteeUsersInput } from './dto/search-committee-users.input';
@@ -31,7 +34,7 @@ export class UserResolver {
   constructor(
     private readonly userService: UserService,
     private readonly statusChangeService: StatusChangeService,
-  ) {}
+  ) { }
 
   // @Query(() => String)
   // @Roles(Role.SUPER_ADMIN)
@@ -63,6 +66,38 @@ export class UserResolver {
         : { ...upsertUserInput, role: undefined };
 
     return this.userService.upsertUser(input);
+  }
+
+  @Mutation(() => MemberActionResponse)
+  async addMember(
+    @Args('input') input: UpsertUserInput,
+    @Context() context,
+  ): Promise<MemberActionResponse> {
+    const actor = context.req.user;
+    const headId = input.head_id ?? actor.userId;
+    if (headId !== actor.userId && actor.role !== Role.SUPER_ADMIN) {
+      throw new ForbiddenException('Only a super admin can add a member to another family');
+    }
+    return this.userService.addMember(input, headId);
+  }
+
+  @Mutation(() => MemberActionResponse)
+  async editProfile(
+    @Args('id', { type: () => Int }) id: number,
+    @Args('input') input: EditProfileInput,
+    @Context() context,
+  ): Promise<MemberActionResponse> {
+    const actor = context.req.user;
+    return this.userService.editProfile(id, input, actor.userId, actor.role);
+  }
+
+  @Mutation(() => MemberActionResponse)
+  async deleteMember(
+    @Args('member_id', { type: () => Int }) memberId: number,
+    @Context() context,
+  ): Promise<MemberActionResponse> {
+    const actor = context.req.user;
+    return this.userService.deleteMember(memberId, actor.userId, actor.role);
   }
 
   @Mutation(() => Boolean)

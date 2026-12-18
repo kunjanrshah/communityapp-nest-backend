@@ -237,6 +237,66 @@ export interface UpsertUserInput {
     expectation?: Nullable<string>;
 }
 
+export interface EditProfileInput {
+    first_name?: Nullable<string>;
+    last_name_id?: Nullable<number>;
+    email?: Nullable<string>;
+    mobile?: Nullable<string>;
+    password?: Nullable<string>;
+    relation_id?: Nullable<number>;
+    head_id?: Nullable<number>;
+    sub_community_id?: Nullable<number>;
+    local_community_id?: Nullable<number>;
+    father_name?: Nullable<string>;
+    mother_name?: Nullable<string>;
+    status?: Nullable<boolean>;
+    gender?: Nullable<boolean>;
+    phone?: Nullable<string>;
+    profile_pic?: Nullable<string>;
+    region?: Nullable<string>;
+    is_expired?: Nullable<boolean>;
+    expire_date?: Nullable<DateTime>;
+    education_id?: Nullable<number>;
+    occupation_id?: Nullable<number>;
+    deleted?: Nullable<boolean>;
+    login_status?: Nullable<boolean>;
+    profile_percent?: Nullable<number>;
+    city_id?: Nullable<number>;
+    states_id?: Nullable<number>;
+    addr_type?: Nullable<AddrType>;
+    address?: Nullable<string>;
+    area?: Nullable<string>;
+    pincode?: Nullable<string>;
+    local_address?: Nullable<string>;
+    mosaad_id?: Nullable<number>;
+    is_donor?: Nullable<boolean>;
+    matrimony?: Nullable<boolean>;
+    birth_date?: Nullable<DateTime>;
+    native_place_id?: Nullable<number>;
+    blood_group?: Nullable<string>;
+    current_activity_id?: Nullable<number>;
+    marital_status?: Nullable<string>;
+    marriage_date?: Nullable<DateTime>;
+    gotra_id?: Nullable<number>;
+    business_category_id?: Nullable<number>;
+    business_address?: Nullable<string>;
+    business_logo?: Nullable<string>;
+    company_name?: Nullable<string>;
+    website?: Nullable<string>;
+    work_details?: Nullable<string>;
+    hobby?: Nullable<string>;
+    birth_time?: Nullable<DateTime>;
+    birth_place_id?: Nullable<number>;
+    about_me?: Nullable<string>;
+    weight?: Nullable<number>;
+    height?: Nullable<number>;
+    is_spect?: Nullable<boolean>;
+    is_mangal?: Nullable<boolean>;
+    is_shani?: Nullable<boolean>;
+    facebook_profile?: Nullable<string>;
+    expectation?: Nullable<string>;
+}
+
 export interface GetUserActivityStatusInput {
     id: number;
 }
@@ -594,6 +654,12 @@ export interface StatusChangeResponseDto {
     message: string;
 }
 
+export interface MemberActionResponse {
+    success: boolean;
+    message: string;
+    user_id?: Nullable<number>;
+}
+
 export interface GetContactListResponse {
     success: boolean;
     message: string;
@@ -823,6 +889,9 @@ export interface IMutation {
     innerLogin(input: InnerLoginInput): string | Promise<string>;
     innerLogout(input: InnerLogoutInput): string | Promise<string>;
     deleteUserById(userId: number): string | Promise<string>;
+    addMember(input: UpsertUserInput): MemberActionResponse | Promise<MemberActionResponse>;
+    editProfile(id: number, input: EditProfileInput): MemberActionResponse | Promise<MemberActionResponse>;
+    deleteMember(member_id: number): MemberActionResponse | Promise<MemberActionResponse>;
     changeRole(input: ChangeRoleInput): string | Promise<string>;
     statusChange(data: StatusChangeInputDto): StatusChangeResponseDto | Promise<StatusChangeResponseDto>;
     createReminder(input: CreateReminderInput): Reminder | Promise<Reminder>;

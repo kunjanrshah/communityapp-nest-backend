@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { UpsertUserInput } from './dto/user.upsert.dto';
+import { EditProfileInput } from './dto/edit-profile.input';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -22,6 +24,7 @@ import {
 } from './dto/activity-status.dto';
 import { GetUsersByDateInput, GetUsersByDateResponse } from './dto/user.by-date.dto';
 import { GetFamilyMembersResponse } from './dto/model/get-family-members.response';
+import { MemberActionResponse } from './dto/model/member-action.response';
 import { SearchCommitteeUsersInput } from './dto/search-committee-users.input';
 import { SearchCommitteeUsersResponse } from './dto/model/search-committee-users.response';
 import { InnerLoginInput } from './dto/inner-login.input';
@@ -326,6 +329,228 @@ export class UserService {
       });
     } catch (error) {
       throw new BadRequestException('Error upserting user: ' + error.message);
+    }
+  }
+
+  async addMember(input: UpsertUserInput, headId: number): Promise<MemberActionResponse> {
+    if (
+      !input.first_name?.trim() ||
+      !input.last_name_id ||
+      !input.birth_date ||
+      input.gender === undefined ||
+      !input.relation_id ||
+      !input.password?.trim()
+    ) {
+      throw new BadRequestException(
+        'first_name, last_name_id, birth_date, gender, relation_id, and password are required',
+      );
+    }
+    if (input.password.length < 6 || input.password.length > 20) {
+      throw new BadRequestException('Password must be between 6 and 20 characters');
+    }
+
+    const birthDate = new Date(input.birth_date);
+    if (Number.isNaN(birthDate.getTime())) {
+      throw new BadRequestException('birth_date must be a valid date');
+    }
+
+    const head = await this.prisma.user.findUnique({
+      where: { id: headId },
+      include: { userAddress: true, userPersonalDetail: true },
+    });
+    if (!head || head.deleted) throw new BadRequestException('Head user not found');
+
+    const duplicateConditions = [
+      ...(input.email?.trim() ? [{ email: input.email.trim() }] : []),
+      ...(input.mobile?.trim() ? [{ mobile: input.mobile.trim() }] : []),
+    ];
+    if (duplicateConditions.length) {
+      const duplicate = await this.prisma.user.findFirst({
+        where: { OR: duplicateConditions },
+        select: { id: true },
+      });
+      if (duplicate) throw new BadRequestException('Mobile/Email validation');
+    }
+
+    const hashedPassword = await bcrypt.hash(input.password, 10);
+    const memberId = await this.prisma.$transaction(async (prisma) => {
+      const member = await prisma.user.create({
+        data: {
+          role: Role.USER,
+          head_id: head.id,
+          member_code: null,
+          email: input.email?.trim() || null,
+          mobile: input.mobile?.trim() || null,
+          password: hashedPassword,
+          relation_id: input.relation_id,
+          sub_community_id: head.sub_community_id,
+          local_community_id: head.local_community_id,
+          first_name: input.first_name.trim(),
+          last_name_id: input.last_name_id,
+          father_name: input.father_name ?? null,
+          mother_name: input.mother_name ?? null,
+          status: true,
+          gender: input.gender,
+          phone: input.phone ?? null,
+          profile_pic: 'noimage.png',
+          region: input.region ?? null,
+          is_expired: false,
+          expire_date: null,
+          education_id: input.education_id ?? null,
+          occupation_id: input.occupation_id ?? null,
+          deleted: false,
+          userAddress: head.userAddress
+            ? {
+              create: {
+                city_id: head.userAddress.city_id,
+                states_id: head.userAddress.states_id,
+                addr_type: head.userAddress.addr_type,
+                address: head.userAddress.address,
+                area: head.userAddress.area,
+                pincode: head.userAddress.pincode,
+                local_address: head.userAddress.local_address,
+                mosaad_id: head.userAddress.mosaad_id,
+              },
+            }
+            : undefined,
+          userPersonalDetail: {
+            create: {
+              birth_date: birthDate,
+              native_place_id: head.userPersonalDetail?.native_place_id ?? null,
+              gotra_id: head.userPersonalDetail?.gotra_id ?? null,
+            },
+          },
+        },
+        select: { id: true },
+      });
+
+      await prisma.user.update({
+        where: { id: member.id },
+        data: { member_code: String(member.id) },
+      });
+      return member.id;
+    });
+
+    return { success: true, message: 'Member added', user_id: memberId };
+  }
+
+  async editProfile(
+    id: number,
+    input: EditProfileInput,
+    actorId: number,
+    actorRole: Role,
+  ): Promise<MemberActionResponse> {
+    const existing = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, head_id: true },
+    });
+    if (!existing) throw new BadRequestException('User not found!');
+    if (
+      actorRole !== Role.SUPER_ADMIN &&
+      id !== actorId &&
+      existing.head_id !== actorId
+    ) {
+      throw new ForbiddenException('You can only edit your own profile or a direct family member');
+    }
+
+    const duplicateConditions = [
+      ...(input.email?.trim() ? [{ email: input.email.trim(), id: { not: id } }] : []),
+      ...(input.mobile?.trim() ? [{ mobile: input.mobile.trim(), id: { not: id } }] : []),
+    ];
+    if (duplicateConditions.length) {
+      const duplicate = await this.prisma.user.findFirst({
+        where: { OR: duplicateConditions },
+        select: { id: true },
+      });
+      if (duplicate) throw new BadRequestException('Mobile/Email validation');
+    }
+
+    await this.upsertUser({ ...input, user_id: id, role: undefined } as unknown as UpsertUserInput);
+    await this.propagateSharedProfileFields(id, input);
+
+    return { success: true, message: 'Profile updated successfully!', user_id: id };
+  }
+
+  private async propagateSharedProfileFields(id: number, input: EditProfileInput): Promise<void> {
+    const sharedUserData = {
+      ...(input.local_community_id !== undefined
+        ? { local_community_id: input.local_community_id }
+        : {}),
+      ...(input.sub_community_id !== undefined
+        ? { sub_community_id: input.sub_community_id }
+        : {}),
+    };
+    if (Object.keys(sharedUserData).length) {
+      await this.prisma.user.updateMany({ where: { head_id: id }, data: sharedUserData });
+    }
+
+    const children = await this.prisma.user.findMany({
+      where: { head_id: id },
+      include: { userAddress: true, userPersonalDetail: true },
+    });
+    if (!children.length) return;
+
+    const parent = await this.prisma.user.findUnique({
+      where: { id },
+      include: { userAddress: true, userPersonalDetail: true },
+    });
+    const addressFields = [
+      'city_id',
+      'states_id',
+      'addr_type',
+      'address',
+      'area',
+      'pincode',
+      'local_address',
+      'mosaad_id',
+    ] as const;
+    const changedAddress = Object.fromEntries(
+      addressFields
+        .filter((field) => input[field] !== undefined)
+        .map((field) => [field, input[field]]),
+    );
+    const changedPersonal = {
+      ...(input.native_place_id !== undefined ? { native_place_id: input.native_place_id } : {}),
+      ...(input.gotra_id !== undefined ? { gotra_id: input.gotra_id } : {}),
+    };
+
+    for (const child of children) {
+      if (Object.keys(changedAddress).length) {
+        if (child.userAddress) {
+          await this.prisma.userAddress.update({
+            where: { user_id: child.id },
+            data: changedAddress,
+          });
+        } else if (parent?.userAddress) {
+          const address = { ...parent.userAddress, ...changedAddress };
+          await this.prisma.userAddress.create({
+            data: {
+              user_id: child.id,
+              city_id: address.city_id,
+              states_id: address.states_id,
+              addr_type: address.addr_type,
+              address: address.address,
+              area: address.area,
+              pincode: address.pincode,
+              local_address: address.local_address,
+              mosaad_id: address.mosaad_id,
+            },
+          });
+        }
+      }
+
+      if (Object.keys(changedPersonal).length) {
+        if (child.userPersonalDetail) {
+          await this.prisma.userPersonalDetail.update({
+            where: { user_id: child.id },
+            data: changedPersonal,
+          });
+        } else {
+          await this.prisma.userPersonalDetail.create({
+            data: { user_id: child.id, ...changedPersonal },
+          });
+        }
+      }
     }
   }
 
@@ -1032,6 +1257,29 @@ export class UserService {
     } catch (error) {
       return 'Failed to delete user. ' + error.message;
     }
+  }
+
+  async deleteMember(
+    memberId: number,
+    actorId: number,
+    actorRole: Role,
+  ): Promise<MemberActionResponse> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: memberId },
+      select: { id: true, head_id: true },
+    });
+    if (!user) {
+      return { success: false, message: 'Member does not exist.' };
+    }
+    if (actorRole !== Role.SUPER_ADMIN && user.head_id !== actorId) {
+      throw new ForbiddenException('You can only delete a direct family member');
+    }
+
+    await this.prisma.user.deleteMany({
+      where: { OR: [{ id: memberId }, { head_id: memberId }] },
+    });
+
+    return { success: true, message: 'Member deleted', user_id: memberId };
   }
 
   async changeRole(input: ChangeRoleInput): Promise<string> {

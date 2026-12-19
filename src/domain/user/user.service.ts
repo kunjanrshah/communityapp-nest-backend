@@ -354,6 +354,14 @@ export class UserService {
       throw new BadRequestException('birth_date must be a valid date');
     }
 
+    const subCast = await this.prisma.subCast.findUnique({
+      where: { id: input.last_name_id },
+      select: { id: true },
+    });
+    if (!subCast) {
+      throw new BadRequestException(`Invalid last_name_id: ${input.last_name_id} does not exist`);
+    }
+
     const head = await this.prisma.user.findUnique({
       where: { id: headId },
       include: { userAddress: true, userPersonalDetail: true },
@@ -373,7 +381,9 @@ export class UserService {
     }
 
     const hashedPassword = await bcrypt.hash(input.password, 10);
-    const memberId = await this.prisma.$transaction(async (prisma) => {
+    let memberId: number;
+    try {
+      memberId = await this.prisma.$transaction(async (prisma) => {
       const member = await prisma.user.create({
         data: {
           role: Role.USER,
@@ -430,6 +440,16 @@ export class UserService {
       });
       return member.id;
     });
+    } catch (error) {
+      if (error?.code === 'P2002') {
+        throw new BadRequestException(
+          'Failed to add member: a user with these details already exists. Please use a different email or mobile number.',
+        );
+      }
+      throw new BadRequestException(
+        'Failed to add member. Please try again later or contact support.',
+      );
+    }
 
     return { success: true, message: 'Member added', user_id: memberId };
   }
@@ -1592,3 +1612,5 @@ export class UserService {
   //   return users;
   // }
 }
+
+

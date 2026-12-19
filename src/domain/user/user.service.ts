@@ -384,67 +384,68 @@ export class UserService {
     let memberId: number;
     try {
       memberId = await this.prisma.$transaction(async (prisma) => {
-      const member = await prisma.user.create({
-        data: {
-          role: Role.USER,
-          head_id: head.id,
-          member_code: null,
-          email: input.email?.trim() || null,
-          mobile: input.mobile?.trim() || null,
-          password: hashedPassword,
-          relation_id: input.relation_id,
-          sub_community_id: head.sub_community_id,
-          local_community_id: head.local_community_id,
-          first_name: input.first_name.trim(),
-          last_name_id: input.last_name_id,
-          father_name: input.father_name ?? null,
-          mother_name: input.mother_name ?? null,
-          status: true,
-          gender: input.gender,
-          phone: input.phone ?? null,
-          profile_pic: 'noimage.png',
-          region: input.region ?? null,
-          is_expired: false,
-          expire_date: null,
-          education_id: input.education_id ?? null,
-          occupation_id: input.occupation_id ?? null,
-          deleted: false,
-          userAddress: head.userAddress
-            ? {
+        const member = await prisma.user.create({
+          data: {
+            role: Role.USER,
+            head_id: head.id,
+            member_code: null,
+            email: input.email?.trim() || null,
+            mobile: input.mobile?.trim() || null,
+            password: hashedPassword,
+            relation_id: input.relation_id,
+            sub_community_id: head.sub_community_id,
+            local_community_id: head.local_community_id,
+            first_name: input.first_name.trim(),
+            last_name_id: input.last_name_id,
+            father_name: input.father_name ?? null,
+            mother_name: input.mother_name ?? null,
+            status: true,
+            gender: input.gender,
+            phone: input.phone ?? null,
+            profile_pic: 'noimage.png',
+            region: input.region ?? null,
+            is_expired: false,
+            expire_date: null,
+            education_id: input.education_id ?? null,
+            occupation_id: input.occupation_id ?? null,
+            deleted: false,
+            userAddress: head.userAddress
+              ? {
+                create: {
+                  city_id: head.userAddress.city_id,
+                  states_id: head.userAddress.states_id,
+                  addr_type: head.userAddress.addr_type,
+                  address: head.userAddress.address,
+                  area: head.userAddress.area,
+                  pincode: head.userAddress.pincode,
+                  local_address: head.userAddress.local_address,
+                  mosaad_id: head.userAddress.mosaad_id,
+                },
+              }
+              : undefined,
+            userPersonalDetail: {
               create: {
-                city_id: head.userAddress.city_id,
-                states_id: head.userAddress.states_id,
-                addr_type: head.userAddress.addr_type,
-                address: head.userAddress.address,
-                area: head.userAddress.area,
-                pincode: head.userAddress.pincode,
-                local_address: head.userAddress.local_address,
-                mosaad_id: head.userAddress.mosaad_id,
+                birth_date: birthDate,
+                native_place_id: head.userPersonalDetail?.native_place_id ?? null,
+                gotra_id: head.userPersonalDetail?.gotra_id ?? null,
               },
-            }
-            : undefined,
-          userPersonalDetail: {
-            create: {
-              birth_date: birthDate,
-              native_place_id: head.userPersonalDetail?.native_place_id ?? null,
-              gotra_id: head.userPersonalDetail?.gotra_id ?? null,
             },
           },
-        },
-        select: { id: true },
-      });
+          select: { id: true },
+        });
 
-      await prisma.user.update({
-        where: { id: member.id },
-        data: { member_code: String(member.id) },
+        await prisma.user.update({
+          where: { id: member.id },
+          data: { member_code: String(member.id) },
+        });
+        return member.id;
       });
-      return member.id;
-    });
     } catch (error) {
-      if (error?.code === 'P2002') {
-        throw new BadRequestException(
-          'Failed to add member: a user with these details already exists. Please use a different email or mobile number.',
-        );
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const target = Array.isArray(error.meta?.target)
+          ? error.meta.target.join(', ')
+          : String(error.meta?.target ?? 'unknown field');
+        throw new BadRequestException(`Failed to add member: unique constraint violation on ${target}.`);
       }
       throw new BadRequestException(
         'Failed to add member. Please try again later or contact support.',

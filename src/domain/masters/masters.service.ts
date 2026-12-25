@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import {
@@ -14,20 +14,26 @@ import { StatisticsInputDto } from './dto/statistics-input.dto';
 export class MastersCountService {
   constructor(private prisma: PrismaService) { }
 
-  async getMastersCounts(userId: number): Promise<MastersCountResponseDTO> {
-    const requestingUser = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { sub_community_id: true },
-    });
+  async getMastersCounts(userId?: number): Promise<MastersCountResponseDTO> {
+    let requestingUserSubCommunityId: number | undefined;
 
-    if (!requestingUser) {
-      throw new UnauthorizedException('Authenticated user not found');
+    // When called without authentication (e.g. during login/registration),
+    // there is no logged-in user, so skip the sub-community filter.
+    if (userId) {
+      const requestingUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { sub_community_id: true },
+      });
+
+      if (requestingUser) {
+        requestingUserSubCommunityId = requestingUser.sub_community_id;
+      }
     }
 
     const matrimonyUserFilter = {
       is_expired: false,
-      ...(requestingUser.sub_community_id
-        ? { sub_community_id: requestingUser.sub_community_id }
+      ...(requestingUserSubCommunityId
+        ? { sub_community_id: requestingUserSubCommunityId }
         : {}),
     };
 

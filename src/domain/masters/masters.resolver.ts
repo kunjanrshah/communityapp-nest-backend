@@ -14,9 +14,11 @@ import { MastersCountResponseDTO } from './dto/model/masters-count.dto';
 export class MastersResolver {
   constructor(private readonly mastersService: MastersCountService) {}
 
+  @Public()
   @Query(() => MastersCountResponseDTO)
   async getMastersCounts(@Context() context): Promise<MastersCountResponseDTO> {
-    return this.mastersService.getMastersCounts(context.req.user.userId);
+    const userId = context.req.user?.userId;
+    return this.mastersService.getMastersCounts(userId);
   }
 
   @Public()
@@ -35,6 +37,7 @@ export class MastersResolver {
     return this.mastersService.getRecords('states', date?.date);
   }
 
+  @Public()
   @Query(() => GetMastersResponseDTO)
   async getBusinessCategories(
     @Args('date', { type: () => DateInputDto, nullable: true }) date?: DateInputDto,
@@ -56,6 +59,7 @@ export class MastersResolver {
     return this.mastersService.getRecords('occupation', date?.date);
   }
 
+  @Public()
   @Query(() => GetMastersResponseDTO)
   async getCommittees(
     @Args('date', { type: () => DateInputDto, nullable: true }) date?: DateInputDto,
@@ -64,6 +68,7 @@ export class MastersResolver {
   }
 
   // NEED FOR COMMITTEEE
+  @Public()
   @Query(() => GetMastersResponseDTO)
   async getDesignations(
     @Args('date', { type: () => DateInputDto, nullable: true }) date?: DateInputDto,
@@ -79,6 +84,7 @@ export class MastersResolver {
   //   return this.mastersService.getRecords('currentActivity', date);
   // }
 
+  @Public()
   @Query(() => GetMastersResponseDTO)
   async getEducations(
     @Args('date', { type: () => DateInputDto, nullable: true }) date?: DateInputDto,
@@ -111,6 +117,7 @@ export class MastersResolver {
   //   return this.mastersService.getRecords('nativePlace', date);
   // }
 
+  @Public()
   @Query(() => GetMastersResponseDTO)
   async getRelations(
     @Args('date', { type: () => DateInputDto, nullable: true }) date?: DateInputDto,
@@ -118,6 +125,7 @@ export class MastersResolver {
     return this.mastersService.getRecords('relations', date?.date);
   }
 
+  @Public()
   @Query(() => GetMastersResponseDTO)
   async getGotras(
     @Args('date', { type: () => DateInputDto, nullable: true }) date?: DateInputDto,
